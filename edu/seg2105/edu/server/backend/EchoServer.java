@@ -19,6 +19,7 @@ public class EchoServer extends AbstractServer
 {
   //Class variables *************************************************
   
+  String loginKey = "loginID"; 
   /**
    * The default port to listen on.
    */
@@ -45,11 +46,68 @@ public class EchoServer extends AbstractServer
    * @param msg The message received from the client.
    * @param client The connection from which the message originated.
    */
-  public void handleMessageFromClient
-    (Object msg, ConnectionToClient client)
+  public void handleMessageFromClient (Object msg, ConnectionToClient client)
   {
-    System.out.println("Message received: " + msg + " from " + client);
-    this.sendToAllClients(msg);
+//	  System.out.println("Message received: " + msg + " from " + client);
+	  //check if its the login message if it is dont send to all clients 
+	  //save id in connectiontoclient 
+	
+	  //retreive log in id figure this out. extract login id received 
+	  
+	  
+	  String msgStr = (String) msg;
+	  String loginID = (String) client.getInfo("loginID");
+	  
+	  if (loginID == null) {
+	     System.out.println("Message received: " + msg + " from null");
+	  } else {
+	     System.out.println("Message received: " + msg + " from " + loginID);
+	  }
+	  
+	if (msgStr.startsWith("#login")) {
+		String[] parts = msgStr.split(" ");
+		if (parts.length < 2) {
+		    try {
+		        client.sendToClient("ERROR: Login ID missing");
+		        client.close();
+		    } catch (Exception e) {
+		        e.printStackTrace();
+		    }
+		    return;
+		}
+	
+		if (client.getInfo("loginID") != null) {
+		    try {
+		        client.sendToClient("ERROR: You are already logged in");
+		        client.close();
+		    } catch (Exception e) {
+		        e.printStackTrace();
+		    }
+		    return;
+		}
+			
+			
+		
+		loginID = parts[1];
+        client.setInfo("loginID", loginID);
+
+        try {
+        	System.out.println(loginID + " has logged on.");
+        	this.sendToAllClients(loginID + " has logged on.");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return;  
+	  
+	 
+		  
+	  }
+	  else {
+		  this.sendToAllClients(loginID + ": " + msgStr);
+	  }
+    
+    
   }
     
   /**
@@ -72,6 +130,23 @@ public class EchoServer extends AbstractServer
       ("Server has stopped listening for connections.");
   }
   
+  //IMPLEMENT HOOKS 
+  @Override 
+  protected void clientConnected(ConnectionToClient client) {
+	  System.out.println("A new client has connected to the server"); 
+  }
+  @Override 
+  synchronized protected void clientDisconnected(ConnectionToClient client) {
+		Object id = client.getInfo("loginID");
+		if (id != null) {
+		    System.out.println(id + " has disconnected.");
+		} else {
+		    System.out.println("Unknown client has disconnected.");
+		}
+	  
+  }
+  
+  
   
   //Class methods ***************************************************
   
@@ -84,22 +159,22 @@ public class EchoServer extends AbstractServer
    */
   public static void main(String[] args) 
   {
-    int port = 0; //Port to listen on
+    int port = 0; 
 
     try
     {
-      port = Integer.parseInt(args[0]); //Get port from command line
+      port = Integer.parseInt(args[0]); 
     }
     catch(Throwable t)
     {
-      port = DEFAULT_PORT; //Set port to 5555
+      port = DEFAULT_PORT;  
     }
 	
     EchoServer sv = new EchoServer(port);
     
     try 
     {
-      sv.listen(); //Start listening for connections
+      sv.listen();  
     } 
     catch (Exception ex) 
     {

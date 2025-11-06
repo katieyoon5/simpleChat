@@ -50,11 +50,12 @@ public class ClientConsole implements ChatIF
    * @param host The host to connect to.
    * @param port The port to connect on.
    */
-  public ClientConsole(String host, int port) 
+  public ClientConsole(String loginID, String host, int port) 
   {
     try 
     {
-      client= new ChatClient(host, port, this);
+      client= new ChatClient(loginID, host, port, this);
+      
       
       
     } 
@@ -76,7 +77,7 @@ public class ClientConsole implements ChatIF
    * This method waits for input from the console.  Once it is 
    * received, it sends it to the client's message handler.
    */
-  public void accept() 
+  public void accept() //when command typed in console it accepted forwareded to chatclient handlemsgfromclientui
   {
     try
     {
@@ -106,6 +107,7 @@ public class ClientConsole implements ChatIF
   {
     System.out.println("> " + message);
   }
+  
 
   
   //Class methods ***************************************************
@@ -117,18 +119,36 @@ public class ClientConsole implements ChatIF
    */
   public static void main(String[] args) 
   {
-    String host = "";
+	  //if there is no loginID then quit. login id is stored instance viarable in chatclient 
+	if (args.length < 3) {
+		System.out.println("ERROR - No login ID specified.  Connection aborted.");
+		System.exit(0);
+ 
+	}
+	String loginID = args[0]; 
+    String host = "localhost";
+    int port = DEFAULT_PORT; 
+    
+    if (args.length >= 2) {
+        host = args[1];
+ 
+
+        try
+        {
+ 
+          port = Integer.parseInt(args[2]);
+        }
+        catch(ArrayIndexOutOfBoundsException e)
+        {
+ 
+          port = DEFAULT_PORT; 
+        }
+ 
+
+    }
 
 
-    try
-    {
-      host = args[0];
-    }
-    catch(ArrayIndexOutOfBoundsException e)
-    {
-      host = "localhost";
-    }
-    ClientConsole chat= new ClientConsole(host, DEFAULT_PORT);
+    ClientConsole chat= new ClientConsole(loginID, host, port);
     chat.accept();  //Wait for console data
   }
 }
